@@ -1,0 +1,14 @@
+services:
+  btc-dca:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: btc-dca-container
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:5000:5000"   # 이 컴퓨터에서만 접속 (인터넷 · 공유기 안 다른 기기에 열지 않는다)
+    restart: always
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs

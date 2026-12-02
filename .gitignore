@@ -1,0 +1,12 @@
+.env
+*.log
+data/
+logs/
+docs/
+bootstrap_credentials.txt
+__pycache__/
+*.pyc
+.idea/
+bak/
+*:Zone.Identifier
+.venv/

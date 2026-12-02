@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>BTC IS ENERGY</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2.4">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Bitcoin Quote -->
+    <div class="btc-quote">
+        <div class="quote-title">BTC is Energy</div>
+        <div class="quote-text">Stay Humble and Stack Sats</div>
+    </div>
+
+    <div class="header">
+        <div class="status-info">
+            <div class="badge-wrapper">
+                {% if data.today_done %}
+                    <span class="status-badge status-done">● 오늘 매수 완료 (다음: 내일 {{ config.trade_time or '00' }}:00~{{ config.trade_time or '00' }}:15)</span>
+                {% else %}
+                    <span class="status-badge status-ready">● 매수 대기중 (오늘 {{ config.trade_time or '00' }}:00~{{ config.trade_time or '00' }}:15)</span>
+                {% endif %}
+            </div>
+
+            <div class="api-meta">
+                <span class="api-key">🔑 {{ data.masked_access or '미등록' }}</span>
+                <span class="expiry-tag {% if data.days_left is not none and data.days_left <= 10 %}expiry-warning{% elif data.is_expired %}text-red{% endif %}">
+                    API 키 만료: {{ data.api_expiry or '0000-00-00' }} (D-{{ data.days_left if data.days_left is not none else 'N' }})
+                </span>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button onclick="depositNow(event)" class="btn-orange">💳 즉시 입금</button>
+            <button onclick="buynow(event)" class="btn-orange">⚡ 즉시 매수</button>
+            <button onclick="openModal('settingsModal')" class="btn-orange">🤖 매매 설정</button>
+            <button onclick="openModal('authModal')" class="btn-orange">🔑 보안 설정</button>
+            <form method="post" action="/logout" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-orange">🚪 로그아웃</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="asset-grid">
+        <div class="card">
+            <h3>총 평가자산</h3>
+            <div class="value orange">{{ data.total or '0' }} <small>KRW</small></div>
+        </div>
+        <div class="card">
+            <h3>보유 원화</h3>
+            <div class="value">{{ data.krw or '0' }} <small>원</small></div>
+        </div>
+        <div class="card">
+            <h3>보유 비트코인</h3>
+            <div class="value orange" style="font-size: 1.8rem;">{{ data.btc or '0.0000000' }} <small style="font-size: 0.9rem;">BTC</small></div>
+        </div>
+        <div class="card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                <h3 style="margin: 0; white-space: nowrap;">MVRV Z-Score</h3>
+            </div>
+            {% if data.mvrv_zscore is not none %}
+            <div class="value orange">
+                {{ "%.4f"|format(data.mvrv_zscore) }}
+            </div>
+            {% else %}
+            <div class="value" style="font-size: 1rem; color: var(--text-muted);">로딩 중...</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="table-card">
+        <div class="table-header">
+            <h3>최근 매수 내역</h3>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>일시</th>
+                        <th>평균 체결가</th>
+                        <th>매수 수량</th>
+                        <th>매수가</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if history %}
+                        {% for item in history %}
+                        <tr{% if loop.index > 5 %} class="history-extra"{% endif %}>
+                            <td>{{ item.date }}</td>
+                            <td>{{ item.price }}원</td>
+                            <td class="orange">{{ item.amount }} BTC</td>
+                            <td>{{ item.total }}원</td>
+                        </tr>
+                        {% endfor %}
+                        {% if history|length > 5 %}
+                        <tr id="history-more-row">
+                            <td colspan="4" style="padding:0;">
+                                <button class="history-more-btn" onclick="toggleHistory({{ history|length - 5 }})">
+                                    ▼ 더보기 ({{ history|length - 5 }}개)
+                                </button>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4" class="empty">최근 거래 내역이 없습니다.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- 매매 설정 모달 -->
+<div id="settingsModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal()" style="cursor: pointer;">&times;</span>
+        <h2>🤖 봇 운영 설정</h2>
+        <form action="/save_config" method="post" onsubmit="return validateConfig()">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="settings-list">
+                <div class="input-group">
+                    <label>1회 매수 금액 (원)</label>
+                    <div class="stepper">
+                        <button type="button" onclick="changeVal('order_price_display','order_price_raw','kor_order',-1000)">-</button>
+                        <input type="text" id="order_price_display" readonly>
+                        <button type="button" onclick="changeVal('order_price_display','order_price_raw','kor_order',1000)">+</button>
+                    </div>
+                    <input type="hidden" name="order_price" id="order_price_raw" value="{{ config.order_price or 5000 }}">
+                    <div id="kor_order" class="kor-val"></div>
+                </div>
+
+                <div class="input-group">
+                    <label>자동 입금 금액 (원)</label>
+                    <div class="stepper">
+                        <button type="button" onclick="changeVal('deposit_amount_display','deposit_amount_raw','kor_dep',-1000)">-</button>
+                        <input type="text" id="deposit_amount_display" readonly>
+                        <button type="button" onclick="changeVal('deposit_amount_display','deposit_amount_raw','kor_dep',1000)">+</button>
+                    </div>
+                    <input type="hidden" name="deposit_amount" id="deposit_amount_raw" value="{{ config.deposit_amount or 10000 }}">
+                    <div id="kor_dep" class="kor-val"></div>
+                    <div class="notice-text">💡 매수 금액 + 1,000원(수수료) 이상 권장</div>
+                </div>
+
+                <div class="input-group">
+                    <label>매일 매수 시각 (±15분 허용)</label>
+                    <select name="trade_time">
+                        {% for i in range(24) %}
+                        {% set t = '%02d'|format(i) %}
+                        <option value="{{ t }}" {% if (config.trade_time|default(9)|int) == i %}selected{% endif %}>{{ t }}:00 ~ {{ t }}:15</option>
+                        {% endfor %}
+                    </select>
+                    <div class="notice-text">⏰ 설정 시각 기준 0~15분 범위에서만 매수 실행</div>
+                </div>
+
+                <div class="input-group info-box">
+                    <h4 style="margin:0 0 10px 0; color: var(--btc-orange);">📌 입금 시스템 안내</h4>
+                    <ul style="margin:0; padding-left:20px; font-size:0.9rem; line-height:1.8;">
+                        <li><strong>입금 가능 시간:</strong> 09:00 ~ 23:00</li>
+                        <li><strong>은행 점검 시간:</strong> 23:30 ~ 00:30 (자동 회피)</li>
+                        <li><strong>재시도 간격:</strong> 30분마다 자동 시도</li>
+                        <li><strong>수동 입금:</strong> 상단 "💳 즉시 입금" 버튼 이용</li>
+                    </ul>
+                </div>
+            </div>
+            <button type="submit" class="save-btn">매매 설정 업데이트</button>
+        </form>
+    </div>
+</div>
+
+<!-- API 보안 설정 모달 -->
+<div id="authModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeModal()" style="cursor: pointer;">&times;</span>
+        <h2>🔑 API 보안 설정</h2>
+        <form action="/save_config" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="settings-list">
+                <div class="input-group">
+                    <label>빗썸 API Key (Connect Key)</label>
+                    <input type="text" name="access_key" placeholder="변경 시에만 입력">
+                </div>
+                <div class="input-group">
+                    <label>빗썸 Secret Key</label>
+                    <input type="password" name="secret_key" placeholder="변경 시에만 입력">
+                </div>
+                <div class="input-group">
+                    <label>API 만료 예정일</label>
+                    <input type="date" name="api_expiry" value="{{ data.api_expiry }}">
+                </div>
+            </div>
+            <button type="submit" class="save-btn">인증 정보 보안 업데이트</button>
+        </form>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

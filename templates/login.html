@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>로그인 - BTC DCA BOT</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .login-box {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 40px;
+            background: var(--card-bg, #1a1a2e);
+            border-radius: 12px;
+            border: 1px solid rgba(247, 147, 26, 0.2);
+        }
+        .login-box h1 { color: var(--btc-orange, #f7931a); text-align: center; margin-bottom: 8px; }
+        .login-box p  { color: #888; text-align: center; margin-bottom: 30px; font-size: 0.85rem; }
+        
+        .input-group { margin-bottom: 20px; position: relative; }
+        .input-group input {
+            width: 100%; padding: 12px; box-sizing: border-box;
+            background: #0f0f1a; border: 1px solid #333; border-radius: 8px;
+            color: #fff; font-size: 1rem;
+        }
+        .login-box button {
+            width: 100%; padding: 12px;
+            background: var(--btc-orange, #f7931a); color: #000;
+            border: none; border-radius: 8px; font-size: 1rem;
+            font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        .login-box button:hover { opacity: 0.9; transform: translateY(-1px); }
+        .login-box button:active { transform: translateY(0); }
+        
+        .error-msg { color: #e74c3c; text-align: center; margin-bottom: 16px; font-size: 0.9rem; }
+        
+        .notice-text { font-size: 0.75rem; color: #aaa; margin: 10px 0; line-height: 1.4; }
+        
+        .loading { opacity: 0.5; pointer-events: none; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="login-box">
+        <h1>BTC DCA BOT</h1>
+        <p>BTC is Energy ⚡</p>
+
+        {% if error %}
+        <div class="error-msg">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" id="main_login_form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="input-group">
+                <input type="password" name="password" placeholder="비밀번호 입력" autofocus required>
+            </div>
+            <button type="submit">로그인</button>
+        </form>
+
+        <div class="notice-text" style="margin-top:15px;">비밀번호를 잊었으면 서버의 프로젝트 폴더에서 <code>sudo docker compose exec btc-dca python reset_password.py</code> 를 실행하세요.</div>
+    </div>
+</div>
+
+</body>
+</html>

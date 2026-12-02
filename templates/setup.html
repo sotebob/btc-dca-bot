@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>시스템 초기 설정 - BTC DCA BOT</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+</head>
+<body>
+
+<div class="container">
+    <div class="setup-box">
+
+        <h1 style="color:var(--btc-orange); text-align:center;">BTC DCA BOT</h1>
+        <p style="color:var(--text-muted); text-align:center; margin-bottom:20px; font-size:0.85rem;">
+            시스템 가동 초기 설정 - BTC is Energy ⚡
+        </p>
+
+        <form action="/save_config" method="post" onsubmit="return validateConfig()">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="card">
+                <h3 style="color:var(--btc-orange); margin-top:0;">🔑 인증 정보</h3>
+                <div class="settings-list">
+                    <div class="input-group">
+                        <label>빗썸 API Key (Connect Key)</label>
+                        <input type="text" id="access_key" name="access_key" 
+                               {% if not config.access_key %}required{% endif %} 
+                               placeholder="{% if config.access_key %}이미 안전하게 저장됨 (변경 시에만 입력){% else %}API Key 입력{% endif %}">
+                    </div>
+
+                    <div class="input-group">
+                        <label>빗썸 Secret Key</label>
+                        <input type="password" id="secret_key" name="secret_key" 
+                               {% if not config.access_key %}required{% endif %} 
+                               placeholder="{% if config.access_key %}이미 안전하게 저장됨 (변경 시에만 입력){% else %}Secret Key 입력{% endif %}">
+                    </div>
+
+                    <button type="button" onclick="checkAPI()" class="btn-orange">
+                        API 유효성 검증 확인
+                    </button>
+
+                    <div class="input-group">
+                        <label>API 키 만료 예정일</label>
+                        <input type="date" name="api_expiry" value="{{ config.api_expiry }}" {% if not config.api_expiry %}required{% endif %}>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="color:var(--btc-orange); margin-top:0;">🔐 로그인 패스워드</h3>
+                <div class="settings-list">
+                    <div class="input-group">
+                        <label>새 패스워드 (최소 8자리)</label>
+                        <input type="password" id="new_password" name="new_password" placeholder="변경 시 8자리 이상 입력" minlength="8" autocomplete="new-password">
+                    </div>
+                    <div class="input-group">
+                        <label>새 패스워드 확인</label>
+                        <input type="password" id="confirm_password" name="confirm_password" placeholder="새 패스워드를 다시 입력" minlength="8" autocomplete="new-password">
+                    </div>
+                    <div class="notice-text">💡 최소 8자리 이상 입력해야 하며, 비워두면 기존 패스워드가 유지됩니다.</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="color:var(--btc-orange); margin-top:0;">🤖 매매 및 운영 설정</h3>
+                <div class="settings-list">
+
+                    <div class="input-group">
+                        <label>1회 매수 금액 (원)</label>
+                        <div class="stepper">
+                            <button type="button" onclick="changeVal('order_price_display','order_price_raw','kor_order',-1000)">-</button>
+                            <input type="text" id="order_price_display" value="{{ '{:,}'.format((config.order_price or 5000)|int) }}" oninput="formatInput(this,'order_price_raw','kor_order')">
+                            <button type="button" onclick="changeVal('order_price_display','order_price_raw','kor_order',1000)">+</button>
+                        </div>
+                        <input type="hidden" name="order_price" id="order_price_raw" value="{{ (config.order_price or 5000)|int }}">
+                        <div id="kor_order" class="kor-val">현재: {{ '{:,}'.format((config.order_price or 5000)|int) }}원</div>
+                        <div class="notice-text">💡 최소 5,000원 이상</div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>자동 입금 금액 (원)</label>
+                        <div class="stepper">
+                            <button type="button" onclick="changeVal('deposit_amount_display','deposit_amount_raw','kor_dep',-1000)">-</button>
+                            <input type="text" id="deposit_amount_display" value="{{ '{:,}'.format((config.deposit_amount or 10000)|int) }}" oninput="formatInput(this,'deposit_amount_raw','kor_dep')">
+                            <button type="button" onclick="changeVal('deposit_amount_display','deposit_amount_raw','kor_dep',1000)">+</button>
+                        </div>
+                        <input type="hidden" name="deposit_amount" id="deposit_amount_raw" value="{{ (config.deposit_amount or 10000)|int }}">
+                        <div id="kor_dep" class="kor-val">현재: {{ '{:,}'.format((config.deposit_amount or 10000)|int) }}원</div>
+                        <div class="notice-text">💡 매수 금액 + 1,000원(수수료) 이상 권장</div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>거래 실행 시간 (매일 1회, ±15분 허용)</label>
+                        <select name="trade_time" style="padding: 10px;">
+                            {% for i in range(24) %}
+                            <option value="{{ '%02d'|format(i) }}" {% if (config.trade_time|default(9)|int) == i %}selected{% endif %}>{{ '%02d'|format(i) }}:00 ~ {{ '%02d'|format(i) }}:15</option>
+                            {% endfor %}
+                        </select>
+                        <div class="notice-text">⏰ 설정 시각 기준 0~15분 범위에서만 매수 실행</div>
+                    </div>
+
+                    <div class="input-group info-box">
+                        <h4 style="margin:0 0 10px 0; color: var(--btc-orange);">📌 자동 입금 시스템 안내</h4>
+                        <ul style="margin:0; padding-left:20px; font-size:0.9rem; line-height:1.8;">
+                            <li><strong>입금 가능 시간:</strong> 09:00 ~ 23:00 (영업시간)</li>
+                            <li><strong>은행 점검 시간:</strong> 23:30 ~ 00:30 (자동 회피)</li>
+                            <li><strong>재시도 간격:</strong> 잔액 부족 시 30분마다 자동 입금 시도</li>
+                            <li><strong>카카오 승인:</strong> 입금 요청 시 카카오 알림으로 최종 승인</li>
+                        </ul>
+                    </div>
+
+                    <div class="input-group info-box" style="background: rgba(247, 147, 26, 0.1); border: 1px solid var(--btc-orange);">
+                        <h4 style="margin:0 0 10px 0; color: var(--btc-orange);">⚡ 핵심 로직 (감정 배제)</h4>
+                        <ul style="margin:0; padding-left:20px; font-size:0.9rem; line-height:1.8;">
+                            <li><strong>STEP 1:</strong> 잔액 확인 (거래수수료 1,000원 포함)</li>
+                            <li><strong>STEP 2:</strong> 설정 시각 확인 (±15분 윈도우)</li>
+                            <li><strong>STEP 3:</strong> 오늘 매수 이력 확인 (1일 1회 엄격 제한)</li>
+                            <li><strong>STEP 4:</strong> 시장가 매수 실행</li>
+                        </ul>
+                        <div style="margin-top:10px; font-weight:bold; color: var(--btc-orange);">
+                            🎯 BTC is Energy - 규칙적이고 일관된 적립
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <button type="submit" class="save-btn">
+                설정 저장 및 봇 시작
+            </button>
+
+        </form>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
