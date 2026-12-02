@@ -188,7 +188,7 @@ sudo docker compose exec btc-dca python reset_password.py
 
 ## 시험
 
-빗썸을 부르지 않고 가짜 응답으로 돌리는 시험 29개입니다. 중복 매수, 동시에 누르기, 입금 반복, 설정 덮어쓰기 같은 경우를 봅니다.
+빗썸을 부르지 않고 가짜 응답으로 돌리는 시험 31개입니다. 중복 매수, 동시에 누르기, 입금 반복, 설정 덮어쓰기 같은 경우를 봅니다.
 
 ```bash
 python3 -m venv .venv

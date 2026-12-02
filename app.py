@@ -74,7 +74,7 @@ file_handler = RotatingFileHandler(
     encoding='utf-8'
 )
 
-formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+formatter = KSTFormatter('%(asctime)s - %(levelname)s - %(message)s')  # 봇 로그도 한국 시각
 file_handler.setFormatter(formatter)
 
 stream_handler = logging.StreamHandler()
@@ -754,12 +754,14 @@ def get_dashboard_data(conf=None):
         res, ticker_res, h_res = f_acc.result(), f_ticker.result(), f_hist.result()
 
         krw_v, btc_v = 0.0, 0.0
-        if res.status_code == 200:
-            for a in res.json():
-                if a['currency'] == 'KRW':
-                    krw_v = float(a.get('balance', 0)) + float(a.get('locked', 0))
-                elif a['currency'] == 'BTC':
-                    btc_v = float(a.get('balance', 0)) + float(a.get('locked', 0))
+        if res.status_code != 200:
+            # 키가 틀렸거나 허용 IP 가 아니면 0원이 아니라 '확인 불가'로 보여 준다
+            raise RuntimeError(f"잔액 조회 실패 HTTP {res.status_code}: {res.text[:200]}")
+        for a in res.json():
+            if a['currency'] == 'KRW':
+                krw_v = float(a.get('balance', 0)) + float(a.get('locked', 0))
+            elif a['currency'] == 'BTC':
+                btc_v = float(a.get('balance', 0)) + float(a.get('locked', 0))
 
         ticker = ticker_res.json()
         price_v = float(ticker['data']['closing_price']) if ticker.get('status') == '0000' else 0.0
@@ -820,8 +822,11 @@ def get_dashboard_data(conf=None):
         
     except Exception as e:
         logger.error(f"데이터 조회 중 예외 발생: {e}")
+        raw = conf.get('access_key', '')
         return {"krw": "확인 불가", "btc": "-", "total": "확인 불가", "today_done": buy_marked_today(),
-                "days_left": None, "is_expired": False, "mvrv_zscore": None}, []
+                "masked_access": f"{raw[:4]}****{raw[-4:]}" if len(raw) > 8 else "****",
+                "api_expiry": conf.get('api_expiry'), "days_left": None, "is_expired": False,
+                "mvrv_zscore": None}, []
 
 
 @app.route('/setup')

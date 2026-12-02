@@ -71,6 +71,8 @@ class Base(unittest.TestCase):
                 return pick(accounts)
             if '/v1/orders' in url:
                 return pick(orders_get)
+            if '/public/ticker/' in url:
+                return Resp(200, {'status': '0000', 'data': {'closing_price': '100000000'}})
             raise AssertionError(url)
 
         def post(url, **kw):
@@ -302,6 +304,24 @@ class Web(Base):
     def test_dashboard_survives_exception(self):
         with mock.patch.object(self.app, 'gen_headers', side_effect=RuntimeError('x')):
             self.assertEqual(self.client().get('/').status_code, 200)
+
+    def test_dashboard_bad_key_not_zero(self):
+        # 키가 틀리면(401) 0원이 아니라 '확인 불가' — 새 설치 시험(12/02)에서 찾음
+        bad = Resp(401, {'error': {'name': 'invalid_access_key'}}, text='invalid_access_key')
+        auth = self.app.load_auth()
+        auth.update({'access_key': 'fakeAccessKey0000', 'secret_key': 'fakeSecretKey0000'})
+        self.app.save_auth(auth)
+        with self.fake(accounts=bad, orders_get=NO_HISTORY):
+            html = self.client().get('/').get_data(as_text=True)
+        self.assertIn('확인 불가', html)
+        self.assertIn('fake****0000', html)
+        with self.fake(accounts=RICH, orders_get=NO_HISTORY):
+            html = self.client().get('/').get_data(as_text=True)
+        self.assertNotIn('확인 불가', html)
+        self.assertIn('1,000,000', html)
+
+    def test_bot_log_time_is_kst(self):
+        self.assertIsInstance(self.app.file_handler.formatter, self.app.KSTFormatter)
 
     def test_login_lock_expires(self):
         import json, time
