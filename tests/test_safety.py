@@ -251,7 +251,8 @@ class Web(Base):
         with self.fake(accounts=RICH, orders_get=NO_HISTORY, orders_post=Resp(201, {})):
             with self.at(9, 0):
                 self.app.execute_trading_bot()
-            r = self.client().post('/buy_now', headers={'X-CSRFToken': 'tok'}).get_json()
+            with self.at(9, 5):  # 같은 날 — 밖에서 부르면 실제 오늘 날짜라 12/02 에만 통과했다(12/03 찾음)
+                r = self.client().post('/buy_now', headers={'X-CSRFToken': 'tok'}).get_json()
         self.assertEqual(r['status'], 'already')
         self.assertEqual(self.buy_posts(), 1)
 

@@ -96,25 +96,25 @@ body {
     flex-wrap: wrap;
 }
 
+/* 보조 단추 — 테두리만(꽁꽁 가이드 · 사이트와 같은 규칙, 12/03). 주황 채움은 저장 단추(.save-btn · 로그인) 하나만 */
 .btn-orange {
-    background-color: #222 !important;
-    color: #ffffff !important;
-    border: 1px solid var(--btc-orange) !important;
-    padding: 10px 18px;
-    border-radius: 8px;
+    background: transparent;
+    color: var(--text-main);
+    border: 1px solid #3a3a3a;
+    padding: 10px 16px;
+    border-radius: 12px;
     cursor: pointer;
     font-weight: 700;
     font-size: var(--font-main);
-    transition: all 0.2s ease;
+    transition: border-color 0.15s ease, color 0.15s ease;
     text-decoration: none;
     display: inline-block;
     white-space: nowrap;
 }
 
 .btn-orange:hover {
-    background-color: var(--btc-orange) !important;
-    color: #000000 !important;
-    transform: translateY(-2px);
+    border-color: var(--btc-orange);
+    color: var(--btc-orange);
 }
 
 /* ===== 레이아웃 및 카드 ===== */
@@ -283,8 +283,8 @@ input:focus {
     width: 48px; 
     height: 48px; 
     border-radius: 10px; 
-    border: 1px solid #333; 
-    background: #2a2a2a; 
+    border: 1px solid #3a3a3a; 
+    background: transparent; 
     color: white; 
     font-size: 1.5rem; 
     cursor: pointer; 
@@ -296,8 +296,7 @@ input:focus {
 }
 
 .stepper button:hover { 
-    background: var(--btc-orange); 
-    color: black; 
+    color: var(--btc-orange); 
     border-color: var(--btc-orange); 
 }
 
@@ -355,7 +354,7 @@ input:focus {
 .save-btn {
     width: 100%; margin-top: 10px; padding: 16px; 
     font-size: var(--font-lg); font-weight: 800; 
-    border-radius: 14px; cursor: pointer; border: none;
+    border-radius: 12px; cursor: pointer; border: none;
     background-color: var(--btc-orange); color: #000;
 }
 
